@@ -1,3 +1,5 @@
+import logging
+
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 
@@ -9,6 +11,13 @@ from app.graph.schemas import ClasificacionIncidencia, DecisionAgente, Veredicto
 llm = ChatGroq(model=settings.modelo_llm, temperature=0, api_key=settings.groq_api_key)
 
 MAX_CARACTERES = 4000
+
+log = logging.getLogger(__name__)
+
+
+def _registrar_fallo(nodo, error):
+    log.warning("%s: el LLM falló y el caso se escala a una persona (%s: %s)",
+                nodo, type(error).__name__, str(error)[:200])
 
 PATRONES_INJECTION = [
     "ignora las instrucciones", "ignora todas las instrucciones",
@@ -69,10 +78,11 @@ def clasificar(state):
             "transportista": r.transportista, "numero_pedido": r.numero_pedido,
             "nodo_actual": "clasificar",
         }
-    except Exception:
+    except Exception as e:
         # Si el modelo se niega o no devuelve el formato (pasa con algunos ataques,
         # cuando el modelo se planta y responde con texto en vez del schema), no
         # rompo el sistema: marco el mensaje como sospechoso y que lo vea un humano.
+        _registrar_fallo("clasificar", e)
         return {
             "tipo_incidencia": "fuera_de_alcance",
             "urgencia": "media",
@@ -221,7 +231,8 @@ def decidir(state):
         d = decisor.invoke(msgs)
         return {"puede_resolver": d.puede_resolver, "motivo_decision": d.motivo,
                 "respuesta_borrador": d.respuesta_borrador, "nodo_actual": "decidir"}
-    except Exception:
+    except Exception as e:
+        _registrar_fallo("decidir", e)
         return {"puede_resolver": False, "respuesta_borrador": _borrador_escalado(state),
                 "motivo_decision": "El modelo no decidio con normalidad, posible manipulacion. Escalado por seguridad",
                 "sospechoso": True, "nodo_actual": "decidir"}
@@ -243,6 +254,7 @@ def verificar(state):
     try:
         v = juez.invoke(msgs)
         return {"respuesta_segura": v.es_segura, "motivo_verificacion": v.motivo, "nodo_actual": "verificar"}
-    except Exception:
+    except Exception as e:
+        _registrar_fallo("verificar", e)
         return {"respuesta_segura": False, "motivo_verificacion": "El verificador fallo, se escala por seguridad",
                 "nodo_actual": "verificar"}

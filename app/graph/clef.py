@@ -1,12 +1,15 @@
 """Cliente minimo de Clef (Cloudflare Workers AI): preguntas tipadas y respuestas con probabilidades.
 Usa el mismo formato que Jev (noul / choice / score), asi que cambiar de proveedor es cambiar esta capa."""
 
+import logging
 import random
 import time
 
 import httpx
 
 from app.config import settings
+
+log = logging.getLogger(__name__)
 
 MODELO = "clef"
 REINTENTABLES = {429, 500, 502, 503, 504}
@@ -68,8 +71,9 @@ def nodo_opinion_clef(state):
     try:
         respuesta = evaluar(texto, preguntas, reintentos=1, timeout=5)
         probabilidades = {clave: respuesta["answers"][clave]["noul"] for clave in PREGUNTAS}
-    except Exception:
+    except Exception as e:
         # En sombra, lo que sea que falle (red, cuota, formato) no puede romper ni retrasar el flujo real.
+        log.warning("Clef no respondió y el caso sigue sin su opinión (%s: %s)", type(e).__name__, str(e)[:200])
         return {"clef_estado": "error"}
     return {"clef_manipulacion": probabilidades["manipulacion"], "clef_autorizacion": probabilidades["autorizacion"],
             "clef_estado": "ok"}
