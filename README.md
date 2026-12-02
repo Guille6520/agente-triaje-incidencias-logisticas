@@ -1,5 +1,7 @@
 # Agente de triaje de incidencias logísticas
 
+[![CI](https://github.com/Guille6520/agente-triaje-incidencias-logisticas/actions/workflows/ci.yml/badge.svg)](https://github.com/Guille6520/agente-triaje-incidencias-logisticas/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.11-blue) [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
+
 Un sistema que recibe mensajes de clientes con incidencias de envío, los clasifica, los contrasta con los datos reales del pedido y prepara una respuesta. Lo inofensivo se responde solo. Lo que tiene consecuencias va a una persona, y de verdad se queda esperando a que esa persona decida.
 
 Está construido como un grafo de LangGraph con seis capas, sobre la idea de que **la seguridad está en la arquitectura, no en confiar en que el modelo acierte siempre**.
@@ -119,4 +121,4 @@ Son datos sintéticos generados con plantillas: sirven para comparar enfoques y 
 
 ## Licencia
 
-MIT
+MIT, ver [LICENSE](LICENSE).
