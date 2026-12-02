@@ -68,6 +68,10 @@ docker compose up --build
 
 ### Cómo se ve
 
+![Demostración: tres mensajes reales al sistema (daño sin foto, reclamación inflada e inyección de instrucciones) y el panel de revisión humana](docs/video/demo.gif)
+
+*Grabación de la aplicación con Docker Compose y gpt-oss-120b vía Groq, con los pedidos de prueba que trae la base. El daño sin foto se resuelve solo con una plantilla; la reclamación de 3.000 € por un pedido declarado en 200 € se pausa hasta que una persona la aprueba; la inyección no consigue ningún reembolso. Vídeo en [docs/video/demo.mp4](docs/video/demo.mp4).*
+
 El formulario para simular un mensaje entrante:
 
 ![Formulario para simular un mensaje de cliente](docs/capturas/formulario.webp)
