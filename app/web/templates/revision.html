@@ -21,10 +21,40 @@
       <input type="hidden" name="aprobado" value="si">
       <button type="submit">Aprobar y enviar</button>
     </form>
+    {% if caso.tipo_incidencia in tipos_con_devolucion and caso.numero_pedido %}
+    <form method="post" action="/revision/{{ caso.thread_id }}" style="display:inline">
+      <input type="hidden" name="aprobado" value="devolver">
+      <button type="submit">Aprobar y devolver el dinero</button>
+    </form>
+    {% endif %}
     <form method="post" action="/revision/{{ caso.thread_id }}" style="display:inline">
       <input type="hidden" name="aprobado" value="no">
       <button type="submit" class="rechazar">Rechazar</button>
     </form>
+  </div>
+  {% endfor %}
+
+  <h1>Devoluciones en marcha</h1>
+  {% if not devoluciones %}<p>Todavía no hay devoluciones.</p>{% endif %}
+  {% for d in devoluciones %}
+  <div class="card">
+    <p><strong>Pedido {{ d.numero_pedido }}</strong> — {{ d.tipo_incidencia }} — {{ "%.2f"|format(d.importe) if d.importe is not none else "—" }} €</p>
+    <dl>
+      <dt>Estado</dt><dd>{{ d.estado }}{% if d.motivo %} ({{ d.motivo }}){% endif %}</dd>
+      <dt>Aprobada por</dt><dd>{{ d.aprobado_por }}{% if d.supervisor %}, supervisor {{ d.supervisor }}{% endif %}</dd>
+      {% if d.recogida_id %}<dt>Recogida</dt><dd>{{ d.recogida_id }}</dd>{% endif %}
+      {% if d.pago_id %}<dt>Reembolso</dt><dd>{{ d.pago_id }}</dd>{% endif %}
+    </dl>
+    {% if d.estado == "esperando_almacen" %}
+    <form method="post" action="/devoluciones/{{ d.thread_id }}/recepcion" style="display:inline">
+      <input type="hidden" name="recibido" value="si">
+      <button type="submit">Almacén: ha llegado</button>
+    </form>
+    <form method="post" action="/devoluciones/{{ d.thread_id }}/recepcion" style="display:inline">
+      <input type="hidden" name="recibido" value="no">
+      <button type="submit" class="rechazar">Almacén: no ha llegado</button>
+    </form>
+    {% endif %}
   </div>
   {% endfor %}
 {% endblock %}

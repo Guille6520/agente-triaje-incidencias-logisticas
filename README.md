@@ -43,6 +43,21 @@ Las vías están dibujadas de antemano. El modelo trabaja dentro de los nodos, p
 5. **Verificar — con LLM.** El juez de salida: revisa que el borrador no prometa dinero, no filtre datos de otros pedidos, ni se salga del papel.
 6. **Revisar humano.** Todo lo que no es 100% determinista se pausa aquí (`interrupt()`, persistido en Postgres) hasta que una persona lo aprueba o lo rechaza desde el panel.
 
+## Después de aprobar: devoluciones (DBOS)
+
+El revisor puede pulsar **«Aprobar y devolver el dinero»**. Entonces empieza un proceso duradero, guardado en el mismo PostgreSQL con [DBOS](https://github.com/dbos-inc/dbos-transact-py):
+
+```
+leer el pedido ─> [supervisor si pasa de 500 €] ─> pedir recogida ─> esperar al almacén ─> reembolsar ─> avisar al cliente
+```
+
+- **El importe sale del pedido en la base de datos**, nunca del mensaje ni del LLM.
+- **Cada recogida, pago y correo lleva clave de idempotencia:** si el servidor muere a mitad, al arrancar retoma donde iba sin pagar dos veces. `python scripts/demo_caida.py` lo demuestra matando el proceso justo después de pagar.
+- **Por encima de 500 € aprueba también un supervisor**, que no puede ser quien aprobó el caso.
+- **Si la mercancía no llega o el transportista sigue caído, no se paga:** se cancela la recogida y el caso vuelve a una persona.
+
+El transportista, la pasarela y el correo son simulados. Detalle, endpoints y límites en [docs/devoluciones.md](docs/devoluciones.md).
+
 ## Cómo ejecutarlo
 
 ```bash
@@ -59,6 +74,7 @@ docker compose up --build
 
 - [Cómo se ha medido](docs/medicion.md): 5.000 casos sintéticos etiquetados y segunda opinión con Clef.
 - [Del notebook a producción](docs/prototipo-a-produccion.md).
+- [Devoluciones con DBOS](docs/devoluciones.md): el proceso, sus reglas, los endpoints y la prueba de la caída.
 
 ## Cómo correr los tests
 
@@ -67,7 +83,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Los tests de las capas deterministas (guardián, enriquecer, decidir) y el mecanismo de `interrupt()` no necesitan ninguna clave. Los 18 casos de seguridad del notebook original (`tests/test_seguridad.py`) sí necesitan una `GROQ_API_KEY` real — se saltan solos si no la tienen, tanto en local como en CI.
+Los tests de las capas deterministas (guardián, enriquecer, decidir) y el mecanismo de `interrupt()` no necesitan ninguna clave. Los 18 casos de seguridad del notebook original (`tests/test_seguridad.py`) sí necesitan una `GROQ_API_KEY` real — se saltan solos si no la tienen, tanto en local como en CI. Los 18 de devoluciones (`tests/test_devoluciones.py`) tampoco necesitan claves.
 
 ## Stack
 
@@ -76,6 +92,7 @@ Los tests de las capas deterministas (guardián, enriquecer, decidir) y el mecan
 - **FastAPI** para la API y el panel web (Jinja2)
 - **SQLAlchemy + Alembic** para los datos de negocio (pedidos, incidencias) sobre PostgreSQL
 - **pytest + GitHub Actions** para las pruebas, incluyendo regresión de seguridad
+- **DBOS** para las devoluciones como proceso duradero, sobre el mismo PostgreSQL
 - **Clef (Cloudflare Workers AI)**, opcional, como segunda opinión con probabilidades en modo sombra
 
 ## Limitaciones
