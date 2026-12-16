@@ -143,3 +143,70 @@ class Incidencia(Base):
     actualizado_en: Mapped[datetime.datetime] = mapped_column(
         DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow
     )
+
+
+class Devolucion(Base):
+    """Lo que pasa despues de aprobar una devolucion. La lleva un proceso duradero de DBOS
+    (app/devoluciones/flujo.py); esta tabla es solo el escaparate para la API y el panel."""
+
+    __tablename__ = "devoluciones"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    thread_id: Mapped[str] = mapped_column(String, unique=True, index=True)
+    numero_pedido: Mapped[str] = mapped_column(String, index=True)
+    tipo_incidencia: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Sale siempre del pedido en la base de datos, nunca de un LLM.
+    importe: Mapped[float | None] = mapped_column(Float, nullable=True)
+    aprobado_por: Mapped[str] = mapped_column(String)
+    supervisor: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    # iniciada | pendiente_supervisor | esperando_almacen | reembolsado | completada
+    # | rechazada_supervisor | requiere_revision
+    estado: Mapped[str] = mapped_column(String, default="iniciada", index=True)
+    motivo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recogida_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    pago_id: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    creado_en: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
+    actualizado_en: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow
+    )
+
+
+class RecogidaSimulada(Base):
+    """Lo que 'guarda' la API simulada del transportista. La clave de idempotencia es unica:
+    pedir dos veces la misma recogida devuelve la misma, como haria una API real seria."""
+
+    __tablename__ = "recogidas_simuladas"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    clave_idempotencia: Mapped[str] = mapped_column(String, unique=True)
+    numero_pedido: Mapped[str] = mapped_column(String)
+    transportista: Mapped[str] = mapped_column(String)
+    estado: Mapped[str] = mapped_column(String, default="solicitada")  # solicitada | cancelada
+    creado_en: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
+
+
+class PagoSimulado(Base):
+    """Lo que 'guarda' la pasarela de pago simulada. Una fila = un reembolso hecho de verdad."""
+
+    __tablename__ = "pagos_simulados"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    clave_idempotencia: Mapped[str] = mapped_column(String, unique=True)
+    numero_pedido: Mapped[str] = mapped_column(String)
+    importe: Mapped[float] = mapped_column(Float)
+    creado_en: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
+
+
+class CorreoSimulado(Base):
+    """El buzon de salida simulado: el correo al cliente se 'envia' escribiendo aqui."""
+
+    __tablename__ = "correos_simulados"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    clave_idempotencia: Mapped[str] = mapped_column(String, unique=True)
+    destinatario: Mapped[str] = mapped_column(String)
+    asunto: Mapped[str] = mapped_column(String)
+    cuerpo: Mapped[str] = mapped_column(Text)
+    creado_en: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)

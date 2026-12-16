@@ -12,6 +12,31 @@ class MensajeEntrante(BaseModel):
 
 class RevisionRequest(BaseModel):
     aprobado: bool
+    # Aprobar y ademas devolver el dinero (con recogida si hay mercancia que recoger).
+    devolucion: bool = False
+
+
+class DecisionSupervisor(BaseModel):
+    aprobado: bool
+
+
+class RecepcionAlmacen(BaseModel):
+    recibido: bool
+
+
+class DevolucionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    thread_id: str
+    numero_pedido: str
+    tipo_incidencia: str | None
+    importe: float | None
+    aprobado_por: str
+    supervisor: str | None
+    estado: str
+    motivo: str | None
+    recogida_id: str | None
+    pago_id: str | None
 
 
 class IncidenciaOut(BaseModel):

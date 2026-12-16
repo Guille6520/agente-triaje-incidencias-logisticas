@@ -30,6 +30,9 @@ services:
       REVIEW_USERNAME: ${REVIEW_USERNAME:-admin}
       REVIEW_PASSWORD: ${REVIEW_PASSWORD:-cambia-esto}
       SECRET_KEY: ${SECRET_KEY:-cambia-esto-tambien}
+      SUPERVISOR_USERNAME: ${SUPERVISOR_USERNAME:-supervisor}
+      SUPERVISOR_PASSWORD: ${SUPERVISOR_PASSWORD:-cambia-esto-supervisor}
+      UMBRAL_DOBLE_APROBACION: ${UMBRAL_DOBLE_APROBACION:-500}
     depends_on:
       db:
         condition: service_healthy

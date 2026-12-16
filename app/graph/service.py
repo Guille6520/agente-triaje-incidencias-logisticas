@@ -8,6 +8,7 @@ from langgraph.types import Command
 from sqlalchemy.orm import Session
 
 from app.db.models import Incidencia
+from app.devoluciones.servicio import comprobar_devolucion_posible, iniciar_devolucion
 from app.graph.schemas import IncidenciaState
 
 CAMPOS_ESTADO_INICIAL = list(IncidenciaState.__annotations__)
@@ -69,12 +70,19 @@ class CasoNoPendienteError(Exception):
     pass
 
 
-def revisar_caso(grafo, thread_id: str, aprobado: bool, db: Session) -> Incidencia:
+def revisar_caso(
+    grafo, thread_id: str, aprobado: bool, db: Session, devolucion: bool = False, revisor: str = "revisor",
+) -> Incidencia:
     incidencia = db.query(Incidencia).filter_by(thread_id=thread_id).one_or_none()
     if incidencia is None:
         raise LookupError(f"No existe la incidencia {thread_id}")
     if incidencia.estado != "pendiente_revision":
         raise CasoNoPendienteError(f"La incidencia {thread_id} ya esta en estado '{incidencia.estado}'")
+    if devolucion:
+        # Se comprueba ANTES de reanudar el grafo: si no cabe devolucion, el caso sigue pendiente.
+        if not aprobado:
+            raise ValueError("Solo se puede pedir una devolucion al aprobar")
+        comprobar_devolucion_posible(incidencia, db)
 
     config = {"configurable": {"thread_id": thread_id}}
     resultado = grafo.invoke(Command(resume={"aprobado": aprobado}), config=config)
@@ -83,6 +91,9 @@ def revisar_caso(grafo, thread_id: str, aprobado: bool, db: Session) -> Incidenc
     incidencia.respuesta_final = resultado.get("respuesta_final")
     db.commit()
     db.refresh(incidencia)
+    if devolucion:
+        # A partir de aqui manda el proceso duradero: recogida, almacen, reembolso, correo.
+        iniciar_devolucion(incidencia, revisor, db)
     return incidencia
 
 
